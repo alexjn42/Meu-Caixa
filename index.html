@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Meu Caixa</title>
+  <style>
+    :root{
+      --bg:#0f172a;
+      --muted:#94a3b8;
+      --text:#e5e7eb;
+      --shadow: 0 10px 25px rgba(0,0,0,.35);
+      --radius: 18px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, sans-serif;
+      background: radial-gradient(1200px 600px at 10% -10%, #172554 0%, transparent 40%),
+                  radial-gradient(800px 600px at 110% 0%, #064e3b 0%, transparent 40%),
+                  var(--bg);
+      color:var(--text);
+      min-height:100vh;
+    }
+    header{ padding:24px 16px; text-align:center; }
+    h1{margin:0; font-size:28px; letter-spacing:.4px}
+    .container{max-width:980px; margin:0 auto; padding:0 16px 80px}
+    .grid{display:grid; gap:16px}
+    @media(min-width:900px){.grid{grid-template-columns:1.2fr .8fr}}
+
+    .card{
+      background:linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02));
+      border:1px solid rgba(255,255,255,.06); border-radius:var(--radius);
+      box-shadow:var(--shadow); padding:18px
+    }
+    .card h2{margin:0 0 12px; font-size:18px; color:#fff}
+
+    .row{display:flex; gap:10px; align-items:end; flex-wrap:wrap}
+    label{display:block; font-size:12px; color:var(--muted); margin-bottom:6px}
+    input[type="number"], input[type="date"], input[type="text"]{
+      width:100%; padding:12px 14px; border-radius:12px; border:1px solid rgba(255,255,255,.1);
+      background:#0a1020; color:#fff; outline:none;
+    }
+    input[type="number"]::-webkit-outer-spin-button,
+    input[type="number"]::-webkit-inner-spin-button{ -webkit-appearance:none; margin:0 }
+
+    .btn{
+      border:none; border-radius:12px; padding:12px 16px; font-weight:600;
+      cursor:pointer; transition:transform .04s ease, filter .15s ease; box-shadow: var(--shadow);
+    }
+    .btn:active{ transform:translateY(1px) }
+    .btn.green{ background:linear-gradient(180deg, #22c55e, #16a34a); color:#062311 }
+    .btn.blue{ background:linear-gradient(180deg, #3b82f6, #2563eb); color:#061529 }
+    .btn.amber{ background:linear-gradient(180deg, #f59e0b, #d97706); color:#231a05 }
+    .btn.red{ background:linear-gradient(180deg, #ef4444, #dc2626); color:#2b0b0b }
+
+    .saldo{display:flex; gap:16px; align-items:center; flex-wrap:wrap}
+    .saldo .value{font-size:32px; font-weight:800}
+    .badge{font-size:12px; color:#0b1220; background:var(--muted); padding:6px 10px; border-radius:999px}
+
+    .table{width:100%; border-collapse:collapse; overflow:hidden; border-radius:14px;}
+    .table th, .table td{ padding:12px 10px; text-align:left; border-bottom:1px solid rgba(255,255,255,.06)}
+    .table th{ color:#9fb0c8; font-weight:700; font-size:12px; text-transform:uppercase; letter-spacing:.06em }
+    .table tr:last-child td{ border-bottom:none }
+    .right{text-align:right}
+
+    .pill{display:inline-block; padding:6px 10px; border-radius:999px; font-size:12px; font-weight:700}
+    .in{background:rgba(34,197,94,.15); color:#6ee7b7; border:1px solid rgba(34,197,94,.4)}
+    .out{background:rgba(239,68,68,.10); color:#fca5a5; border:1px solid rgba(239,68,68,.35)}
+
+    .muted{ color:var(--muted) }
+    .footer{margin-top:16px; display:flex; gap:8px; flex-wrap:wrap}
+    .totals{display:grid; gap:6px; grid-template-columns: repeat(2, minmax(0,1fr));}
+    .totals div{background:rgba(255,255,255,.04); padding:10px 12px; border-radius:10px; border:1px solid rgba(255,255,255,.06)}
+    .totals b{display:block; font-size:13px; color:#cbd5e1}
+    .totals span{font-size:16px; font-weight:800}
+
+    .note{font-size:12px; color:#93c5fd}
+    .hr{height:1px; background:rgba(255,255,255,.08); margin:14px 0}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>💼 Meu Caixa</h1>
+    <div class="muted">Fechamento simples com armazenamento local (no seu navegador).</div>
+  </header>
+
+  <div class="container grid">
+    <section class="card">
+      <h2>Operações do dia</h2>
+      <div class="saldo" id="saldoBox">
+        <div class="badge">Saldo atual</div>
+        <div class="value" id="saldoAtual">R$ 0,00</div>
+      </div>
+
+      <div class="hr"></div>
+
+      <div class="row">
+        <div style="flex:1 1 220px">
+          <label for="dataOper">Data</label>
+          <input type="date" id="dataOper">
+        </div>
+        <div style="flex:1 1 220px">
+          <label for="novoSaldo">Novo saldo do caixa</label>
+          <input type="number" id="novoSaldo" step="0.01" placeholder="Ex.: 350.00">
+        </div>
+        <div style="flex:0 0 auto">
+          <button class="btn green" id="btnAtualizar">Atualizar saldo</button>
+        </div>
+      </div>
+
+      <div class="row" style="margin-top:10px">
+        <div style="flex:1 1 220px">
+          <label for="valorRetirada">Retirada</label>
+          <input type="number" id="valorRetirada" step="0.01" placeholder="Ex.: 50.00">
+        </div>
+        <div style="flex:1 1 220px">
+          <label for="descRetirada">Descrição (opcional)</label>
+          <input type="text" id="descRetirada" placeholder="Motivo da retirada">
+        </div>
+        <div style="flex:0 0 auto">
+          <button class="btn amber" id="btnRetirada">Registrar retirada</button>
+        </div>
+      </div>
+
+      <div class="footer">
+        <button class="btn blue" id="btnExportar">Exportar CSV</button>
+        <button class="btn red" id="btnReset">Limpar tudo</button>
+        <span class="note">Dica: Informe o <b>novo saldo total</b> do caixa e clique em <b>Atualizar saldo</b> — a diferença vira entrada/saída do dia.</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Resumo por período</h2>
+      <div class="row">
+        <div style="flex:1 1 220px">
+          <label for="de">De</label>
+          <input type="date" id="de">
+        </div>
+        <div style="flex:1 1 220px">
+          <label for="ate">Até</label>
+          <input type="date" id="ate">
+        </div>
+        <div style="flex:0 0 auto">
+          <button class="btn blue" id="btnFiltrar">Filtrar</button>
+        </div>
+      </div>
+
+      <div class="hr"></div>
+
+      <div class="totals" style="margin-bottom:10px">
+        <div><b>Saldo inicial</b><span id="saldoInicial">R$ 0,00</span></div>
+        <div><b>Saldo final</b><span id="saldoFinal">R$ 0,00</span></div>
+        <div><b>Total que entrou</b><span id="totalEntrou">R$ 0,00</span></div>
+        <div><b>Total que saiu</b><span id="totalSaiu">R$ 0,00</span></div>
+      </div>
+
+      <table class="table" id="tabelaResumo">
+        <thead>
+          <tr><th>Data</th><th>Entrou</th><th>Saiu</th><th class="right">Resultado</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </section>
+  </div>
+
+  <script>
+    const LS_KEY = 'meuCaixa.transacoes.v1';
+
+    // Datas em fuso local (evita bug de fuso)
+    const todayLocalISO = () => {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth()+1).padStart(2,'0');
+      const dd = String(d.getDate()).padStart(2,'0');
+      return `${y}-${m}-${dd}`;
+    };
+
+    // Formatação & parse com vírgula
+    const fmt = (n) => (n || 0).toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
+    const parseBR = (v) => {
+      if (v === null || v === undefined) return 0;
+      const s = String(v).trim().replace('.', '').replace(',', '.'); // aceita 1.234,56
+      const n = Number(parseFloat(s));
+      return isNaN(n) ? 0 : n;
+    };
+
+    function load(){
+      try{
+        const arr = JSON.parse(localStorage.getItem(LS_KEY) || '[]');
+        return Array.isArray(arr) ? arr : [];
+      }catch{ return [] }
+    }
+    function save(arr){ localStorage.setItem(LS_KEY, JSON.stringify(arr)); }
+
+    function saldoAte(dataISO){
+      const tx = load().filter(t => t.data <= dataISO);
+      return tx.reduce((s, t) => s + t.valor, 0);
+    }
+
+    function saldoAtual(){
+      return load().reduce((s, t) => s + t.valor, 0);
+    }
+
+    function upSaldoVisual(){
+      document.getElementById('saldoAtual').textContent = fmt(saldoAtual());
+    }
+
+    function addTx({tipo, valor, data, descricao}){
+      const arr = load();
+      const id = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())+Math.random());
+      arr.push({ id, tipo, valor: Number(valor), data, descricao: descricao || '' });
+      save(arr);
+      upSaldoVisual();
+    }
+
+    function ensureDates(){
+      const d = todayLocalISO();
+      if(!document.getElementById('dataOper').value) document.getElementById('dataOper').value = d;
+      if(!document.getElementById('de').value) document.getElementById('de').value = d;
+      if(!document.getElementById('ate').value) document.getElementById('ate').value = d;
+    }
+
+    // Botões
+    document.getElementById('btnAtualizar').addEventListener('click', () => {
+      const data = document.getElementById('dataOper').value || todayLocalISO();
+      const novo = parseBR(document.getElementById('novoSaldo').value);
+      const atual = saldoAtual();
+      const diff = +(novo - atual).toFixed(2);
+      if(!isFinite(diff)) return;
+      if(Math.abs(diff) < 0.005){ alert('Nenhuma mudança: o novo saldo é igual ao saldo atual.'); return; }
+      addTx({ tipo:'ajuste', valor: diff, data, descricao:'Ajuste de saldo' });
+      document.getElementById('novoSaldo').value = '';
+      renderResumo();
+    });
+
+    document.getElementById('btnRetirada').addEventListener('click', () => {
+      const data = document.getElementById('dataOper').value || todayLocalISO();
+      const val = parseBR(document.getElementById('valorRetirada').value);
+      if(val <= 0){ alert('Informe um valor de retirada válido.'); return; }
+      const desc = document.getElementById('descRetirada').value.trim();
+      addTx({ tipo:'retirada', valor: -Math.abs(val), data, descricao: desc || 'Retirada' });
+      document.getElementById('valorRetirada').value = '';
+      document.getElementById('descRetirada').value = '';
+      renderResumo();
+    });
+
+    document.getElementById('btnFiltrar').addEventListener('click', renderResumo);
+
+    document.getElementById('btnExportar').addEventListener('click', () => {
+      const tx = load();
+      const lines = ['id,tipo,valor,data,descricao'];
+      tx.forEach(t => lines.push([t.id, t.tipo, t.valor.toFixed(2), t.data, '"'+(t.descricao||'').replaceAll('"','""')+'"'].join(',')));
+      const blob = new Blob([lines.join('\\n')], {type: 'text/csv;charset=utf-8;'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'meu-caixa-transacoes.csv';
+      document.body.appendChild(a); a.click(); a.remove();
+    });
+
+    document.getElementById('btnReset').addEventListener('click', () => {
+      if(confirm('Tem certeza que deseja apagar TODOS os dados? Esta ação não pode ser desfeita.')){
+        localStorage.removeItem(LS_KEY);
+        upSaldoVisual();
+        renderResumo();
+      }
+    });
+
+    function renderResumo(){
+      const de = (document.getElementById('de').value || todayLocalISO());
+      const ate = (document.getElementById('ate').value || todayLocalISO());
+      const tbody = document.querySelector('#tabelaResumo tbody');
+      tbody.innerHTML = '';
+
+      // Filtra período (inclusive)
+      const tx = load().filter(t => t.data >= de && t.data <= ate);
+
+      // Agrupa por dia
+      const byDay = new Map();
+      for(const t of tx){
+        if(!byDay.has(t.data)) byDay.set(t.data, {in:0, out:0});
+        if(t.valor >= 0) byDay.get(t.data).in += t.valor; else byDay.get(t.data).out += Math.abs(t.valor);
+      }
+
+      // Ordena datas
+      const dates = [...byDay.keys()].sort();
+
+      // Totais
+      let totalIn = 0, totalOut = 0;
+      for(const d of dates){
+        const row = byDay.get(d);
+        totalIn += row.in; totalOut += row.out;
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${d}</td>
+          <td><span class="pill in">${fmt(row.in)}</span></td>
+          <td><span class="pill out">${fmt(row.out)}</span></td>
+          <td class="right">${fmt(row.in - row.out)}</td>
+        `;
+        tbody.appendChild(tr);
+      }
+
+      // Saldo inicial e final do período
+      const saldoIni = saldoAte(prevDateISO(de)); // até o dia anterior
+      const saldoPeriodo = totalIn - totalOut;
+      const saldoFim = saldoIni + saldoPeriodo;
+
+      document.getElementById('saldoInicial').textContent = fmt(saldoIni);
+      document.getElementById('saldoFinal').textContent = fmt(saldoFim);
+      document.getElementById('totalEntrou').textContent = fmt(totalIn);
+      document.getElementById('totalSaiu').textContent = fmt(totalOut);
+    }
+
+    function prevDateISO(iso){
+      const [y,m,d] = iso.split('-').map(Number);
+      const dt = new Date(y, m-1, d);
+      dt.setDate(dt.getDate()-1);
+      const yy = dt.getFullYear();
+      const mm = String(dt.getMonth()+1).padStart(2,'0');
+      const dd = String(dt.getDate()).padStart(2,'0');
+      return `${yy}-${mm}-${dd}`;
+    }
+
+    (function init(){
+      ensureDates();
+      upSaldoVisual();
+      renderResumo();
+    })();
+  </script>
+</body>
+</html>
